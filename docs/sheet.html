@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>VANTA 夜行线 — 项目说明</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: #14131a;
+    font-size: 9.2pt;
+    line-height: 1.62;
+  }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 15mm 16mm 12mm;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ---- 顶部条 ---- */
+  .topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1.6pt solid #14131a;
+    padding-bottom: 4mm;
+  }
+  .brand { font-size: 26pt; font-weight: 800; letter-spacing: .04em; line-height: 1; }
+  .brand span { color: #6d3ff5; }
+  .cn { font-size: 9pt; letter-spacing: .5em; color: #6b6775; margin-left: 3mm; }
+  .role { text-align: right; font-size: 8.4pt; letter-spacing: .06em; color: #6b6775; }
+  .role b { display: block; color: #14131a; font-size: 9.6pt; letter-spacing: .04em; }
+
+  /* ---- 一句话定位 ---- */
+  .lede {
+    margin: 7mm 0 6mm;
+    font-size: 11pt;
+    line-height: 1.65;
+    max-width: 155mm;
+  }
+  .lede b { background: linear-gradient(transparent 62%, #ddd2ff 62%); font-weight: 700; }
+
+  /* ---- 截图 ---- */
+  .shots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3mm;
+    margin-bottom: 5.5mm;
+  }
+  .shot { border: .6pt solid #d9d6e2; }
+  .shot img { display: block; width: 100%; }
+  .shot .cap {
+    font-size: 7pt;
+    color: #6b6775;
+    padding: 1.2mm 2mm;
+    border-top: .6pt solid #eceaea;
+    letter-spacing: .04em;
+  }
+
+  /* ---- 两栏正文 ---- */
+  .cols { display: grid; grid-template-columns: 1.32fr 1fr; gap: 7mm; flex: 1; }
+
+  h2 {
+    font-size: 8.2pt;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: #6d3ff5;
+    margin: 0 0 2.4mm;
+    padding-bottom: 1.4mm;
+    border-bottom: .6pt solid #d9d6e2;
+  }
+
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { position: relative; padding-left: 4.6mm; margin-bottom: 2.7mm; }
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 1.45mm;
+    width: 1.7mm; height: 1.7mm;
+    background: #6d3ff5;
+    transform: rotate(45deg);
+  }
+  li b { font-weight: 700; }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.4mm;
+    margin-bottom: 3.4mm;
+  }
+  .stack span {
+    border: .6pt solid #c9c4d8;
+    border-radius: 1mm;
+    padding: .8mm 1.8mm;
+    font-size: 7.4pt;
+    letter-spacing: .03em;
+    color: #3d3949;
+  }
+
+  .meta { font-size: 7.6pt; color: #6b6775; line-height: 1.65; }
+  .meta b { color: #14131a; font-weight: 600; }
+  .meta code {
+    font-family: Consolas, monospace;
+    background: #f3f1f8;
+    padding: 0 1mm;
+    font-size: 7.2pt;
+  }
+
+  ol.hard { margin: 0; padding: 0; list-style: none; counter-reset: h; }
+  ol.hard li {
+    counter-increment: h;
+    position: relative;
+    padding-left: 7.2mm;
+    margin-bottom: 2.8mm;
+    line-height: 1.5;
+    color: #57525f;
+  }
+  ol.hard li::before { content: none; }
+  ol.hard li .num {
+    position: absolute;
+    left: 0; top: .35mm;
+    font-size: 7pt;
+    font-weight: 700;
+    color: #6d3ff5;
+    letter-spacing: .04em;
+  }
+  ol.hard li b { color: #14131a; }
+  ol.hard li code {
+    font-family: Consolas, monospace;
+    font-size: 6.8pt;
+    background: #f3f1f8;
+    padding: 0 .6mm;
+  }
+
+  /* ---- 页脚 ---- */
+  .foot {
+    margin-top: 4mm;
+    padding-top: 2.4mm;
+    border-top: .6pt solid #d9d6e2;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7pt;
+    color: #9a95a8;
+    letter-spacing: .04em;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topline">
+    <div>
+      <span class="brand">VANTA<span>.</span></span>
+      <span class="cn">夜行线</span>
+    </div>
+    <div class="role">
+      浏览器端 3D 反重力竞速游戏
+      <b>独立开发 · WebGL / Three.js / Web Audio</b>
+    </div>
+  </div>
+
+  <p class="lede">
+    一款打开浏览器就能玩的 3D 竞速游戏：反重力飞行器在夜间城市赛道上以
+    <b>700 km/h</b> 掠过，三圈计时赛，含碰撞、护盾、加速与撞毁结算。
+    从界面设计、双语文案、键位方案到音效合成与自动化验收，由我独立完成。
+  </p>
+
+  <div class="shots">
+    <div class="shot"><img src="menu.png" alt="主菜单"><div class="cap">主菜单 · 任务简报式布局，中英双语，品牌色单一信号</div></div>
+    <div class="shot"><img src="gameplay.png" alt="实机"><div class="cap">实机画面 · 夜间调色、速度条 / 护盾环 HUD、Bloom 后处理</div></div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>我做了什么</h2>
+      <ul>
+        <li><b>完整产品化</b>：菜单 → 载入 → 比赛 → 结算闭环，资源加载进度、失败提示、重开流程全部打通。</li>
+        <li><b>品牌配置层</b>：配色、文案、赛历、键位、手感参数收敛到单一配置文件，改一处全局生效，各处取值带兜底防崩。</li>
+        <li><b>中英双语</b>：覆盖菜单 / 载入 / 游戏内 HUD / 结算全链路，并解决 Canvas 绘制下中文字体缺失与汉字字宽溢出问题。</li>
+        <li><b>输入系统重构</b>：硬编码键码改为「动作 → 键位」映射表，WASD 与方向键并行，解决紧凑配列键盘不可玩的问题。</li>
+        <li><b>全场景夜间调色</b>：用 Python 对天空盒与赛道共 20 张贴图做亮度压缩与冷色偏移，并回对齐场景光参数，原图可回滚。</li>
+        <li><b>程序化音效</b>：合成 2.8 秒分层爆炸声（低频冲击 / 宽带爆裂 / 金属碎片 / 尾音），按帧时序接入 Web Audio。</li>
+        <li><b>自动化验收</b>：无头浏览器 + CDP 脚本替代人工点击，覆盖资源加载、按键链路、音频解码与界面截图。</li>
+      </ul>
+    </div>
+
+    <div>
+      <h2>技术栈</h2>
+      <div class="stack">
+        <span>WebGL</span><span>Three.js</span><span>Canvas 2D</span>
+        <span>Web Audio API</span><span>JavaScript</span><span>CoffeeScript</span>
+        <span>Node.js</span><span>Python / NumPy</span><span>CDP</span>
+      </div>
+
+      <h2>规模</h2>
+      <p class="meta">
+        204 个文件 · 18.9 MB 资源<br>
+        29 个源文件重写 / 9 个新增模块<br>
+        WebGL 稳定 <b>60 fps</b>，含 Bloom、暗角、阴影
+      </p>
+
+      <h2>怎么跑</h2>
+      <p class="meta">
+        <code>cd yg-racer</code><br>
+        <code>node serve.mjs</code><br>
+        打开 <code>127.0.0.1:8124</code><br>
+        键位：<b>W</b> 加速 · <b>A/D</b> 转向 · <b>Q/E</b> 气刹 · <b>Esc</b> 重开
+      </p>
+
+      <h2>三个硬骨头</h2>
+      <ol class="hard">
+        <li><span class="num">01</span><b>Canvas 里的中文</b><br>字体栈必须显式拼进 <code>ctx.font</code>；汉字字宽约为原字体 1.7 倍，同字号会把 HUD 字幕撑满屏 —— 按语言加缩放系数解决。</li>
+        <li><span class="num">02</span><b>3D 全黑但 HUD 正常</b><br>看似渲染管线崩了，实为浮层把 WebGL 画布挤出视口，是布局问题 —— 靠与原版逐层比对定位。</li>
+        <li><span class="num">03</span><b>全场景夜间调色</b><br>CSS 滤镜会连带扭曲飞船涂装，改为在贴图层做亮度压缩与冷偏移，再回对齐场景光参数，原图可回滚。</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>VANTA · 夜行线 — 项目说明</span>
+    <span>附带 10 秒实机演示（demo.gif）及可运行源码</span>
+  </div>
+
+</div>
+</body>
+</html>

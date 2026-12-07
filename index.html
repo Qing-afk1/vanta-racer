@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+  <head>
+    <title>VANTA 夜行线 — YGR Circuit Series</title>
+    <meta charset="utf-8">
+    <meta name="description" content="VANTA 夜行线：一款基于 WebGL 的反重力竞速游戏。以 700 km/h 掠过这座不睡的城市。">
+    <meta property="og:title" content="VANTA 夜行线 — YGR Circuit Series">
+    <meta property="og:type" content="game">
+    <meta property="og:image" content="icon_256.png">
+    <meta name="theme-color" content="#0b0a10">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="shortcut icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="css/fonts.css" type="text/css" charset="utf-8">
+    <link rel="stylesheet" href="css/multi.css" type="text/css" charset="utf-8">
+    <link rel="stylesheet" href="css/theme.css" type="text/css" charset="utf-8">
+  </head>
+
+  <body>
+    <!-- ================= 主菜单 ================= -->
+    <div id="step-1">
+      <div id="global"></div>
+      <div id="scrim"></div>
+
+      <header id="brand">
+        <h1 id="brand-mark">VANTA</h1>
+        <div id="brand-lines">
+          <span id="brand-cn">夜行线</span>
+          <span id="brand-series">YGR CIRCUIT SERIES</span>
+        </div>
+      </header>
+
+      <div id="menucontainer">
+        <nav id="menu">
+          <button type="button" id="start" class="mi mi-primary">开始比赛</button>
+          <button type="button" id="s-difficulty" class="mi">等级：休闲</button>
+          <button type="button" id="s-controlType" class="mi">操作：键盘</button>
+          <button type="button" id="s-quality" class="mi">画质：极高</button>
+          <button type="button" id="s-hud" class="mi">HUD：开</button>
+          <button type="button" id="s-godmode" class="mi" style="display:none">无敌：关</button>
+        </nav>
+        <div id="menu-foot">
+          <button type="button" id="s-credits" class="mi mi-ghost">制作名单</button>
+          <div id="foot-right">
+            <button type="button" id="s-lang" class="mi mi-ghost">EN</button>
+            <span id="version"></span>
+          </div>
+        </div>
+      </div>
+
+      <footer id="specs">
+        <div class="spec"><span class="k" id="k-circuit">赛道</span><span class="v" id="spec-circuit">夜行线</span></div>
+        <div class="spec"><span class="k" id="k-laps">圈数</span><span class="v" id="spec-laps">3</span></div>
+        <div class="spec"><span class="k" id="k-craft">载具</span><span class="v" id="spec-craft">FEISAR MK II</span></div>
+      </footer>
+    </div>
+
+    <!-- ================= 操作提示 ================= -->
+    <div id="step-2" style="display: none">
+      <div id="keys-panel"></div>
+      <div id="ctrl-help">点击 / 触摸继续</div>
+    </div>
+
+    <!-- ================= 载入进度 ================= -->
+    <div id="step-3" style="display: none">
+      <div id="progressbar"></div>
+      <div id="loading-label">正在载入赛道</div>
+    </div>
+
+    <!-- ================= 游戏 ================= -->
+    <div id="step-4" style="display: none">
+      <div id="overlay"></div>
+      <div id="main"></div>
+    </div>
+
+    <!-- ================= 终局 ================= -->
+    <div id="step-5" style="display: none">
+      <div id="time"></div>
+      <div id="ctrl-help-end">点击 / 触摸再跑一次</div>
+    </div>
+
+    <!-- ================= 制作名单 ================= -->
+    <div id="credits" style="display: none">
+      <h3>VANTA</h3>
+      <p><b id="c-this-build-title">本版本</b><br>YGR Circuit Series · 夜行线</p>
+      <p><b id="c-original-title">渲染</b><br>Three.js r53 · WebGL 1.0 · 阴影与后处理</p>
+      <p><b id="c-contrib-title">音频</b><br>Web Audio API · 程序化合成音效</p>
+      <h3 id="c-graphics-title">美术资源</h3>
+      <p><b>HexMKI 船体</b><br>Charnel</p>
+      <p><b>赛道贴图</b><br>Nobiax</p>
+      <p><b id="c-engine-title">工程</b><br>CoffeeScript 编译产物 · 自定义渲染管线 · 静态资源服务</p>
+      <h4 id="c-close">点击任意处返回</h4>
+    </div>
+
+    <div id="leapinfo" style="display: none"></div>
+
+    <script src="brand.js"></script>
+
+    <script src="libs/leap-0.4.1.min.js"></script>
+    <script src="libs/Three.dev.js"></script>
+    <script src="libs/ShaderExtras.js"></script>
+    <script src="libs/postprocessing/EffectComposer.js"></script>
+    <script src="libs/postprocessing/RenderPass.js"></script>
+    <script src="libs/postprocessing/BloomPass.js"></script>
+    <script src="libs/postprocessing/ShaderPass.js"></script>
+    <script src="libs/postprocessing/MaskPass.js"></script>
+    <script src="libs/Detector.js"></script>
+    <script src="libs/Stats.js"></script>
+    <script src="libs/DAT.GUI.min.js"></script>
+
+    <script src="bkcore.coffee/controllers/TouchController.js"></script>
+    <script src="bkcore.coffee/controllers/OrientationController.js"></script>
+    <script src="bkcore.coffee/controllers/GamepadController.js"></script>
+
+    <script src="bkcore.coffee/Timer.js"></script>
+    <script src="bkcore.coffee/ImageData.js"></script>
+    <script src="bkcore.coffee/Utils.js"></script>
+
+    <script src="bkcore/threejs/RenderManager.js"></script>
+    <script src="bkcore/threejs/Shaders.js"></script>
+    <script src="bkcore/threejs/Particles.js"></script>
+    <script src="bkcore/threejs/Loader.js"></script>
+
+    <script src="bkcore/Audio.js"></script>
+
+    <script src="bkcore/hexgl/HUD.js"></script>
+    <script src="bkcore/hexgl/RaceData.js"></script>
+    <script src="bkcore/hexgl/ShipControls.js"></script>
+    <script src="bkcore/hexgl/ShipEffects.js"></script>
+    <script src="bkcore/hexgl/CameraChase.js"></script>
+    <script src="bkcore/hexgl/Gameplay.js"></script>
+
+    <script src="bkcore/hexgl/tracks/Cityscape.js"></script>
+
+    <script src="bkcore/hexgl/HexGL.js"></script>
+
+    <script src="launch.js"></script>
+
+  </body>
+</html>

@@ -1,0 +1,9 @@
+.DS_Store
+# 录制 / 临时产物
+_rec/
+_*.png
+_*.jpg
+.dsh-pilot/
+*.log
+.DS_Store
+Thumbs.db

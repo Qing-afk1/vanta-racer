@@ -1,0 +1,559 @@
+/* ============================================================
+ * VANTA — theme.css
+ * 覆盖 multi.css 的原始皮肤。视觉方向：夜间任务简报（race briefing）
+ * 而非通用电竞争菜单：左对齐、发丝级分隔线、单一紫色信号色。
+ * ============================================================ */
+
+:root {
+  --base: #0b0a10;
+  --panel: #15121f;
+  --ink: #efeaf7;
+  --ink-dim: rgba(239, 234, 247, 0.62);
+  --ink-faint: rgba(239, 234, 247, 0.16);
+  --steel: #8f88a6;
+  --signal: #8b5cf6;
+  --ice: #7ee0ff;
+  --danger: #ff3355;
+  --pad: clamp(20px, 4.2vw, 72px);
+  --display: 'BebasNeueRegular', 'Impact', 'Arial Narrow', sans-serif;
+  --text: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--base);
+  color: var(--ink);
+  font-family: var(--text);
+}
+
+/* ---------------- 背景：游戏自己的黎明云海 ---------------- */
+
+#global {
+  background: url('bg.jpg') no-repeat center center fixed;
+  background-size: cover;
+  animation: animbg 26s ease-in-out infinite;
+  filter: saturate(0.78) contrast(1.04) brightness(0.92);
+}
+
+#global::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 78% 18%, rgba(139, 92, 246, 0.22), transparent 62%),
+    radial-gradient(90% 70% at 10% 90%, rgba(126, 224, 255, 0.14), transparent 60%);
+  mix-blend-mode: screen;
+}
+
+#scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgba(11, 10, 16, 0.96) 0%, rgba(11, 10, 16, 0.86) 34%, rgba(11, 10, 16, 0.18) 66%, transparent 100%),
+    linear-gradient(to top, rgba(11, 10, 16, 0.92), transparent 42%);
+}
+
+/* ---------------- 标题 ---------------- */
+
+#brand {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--pad) * 0.72);
+  left: var(--pad);
+  pointer-events: none;
+}
+
+#brand-mark {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: normal;
+  font-size: clamp(64px, 13vw, 186px);
+  line-height: 0.78;
+  letter-spacing: 0.035em;
+  color: var(--ink);
+  text-shadow: 0 0 42px rgba(139, 92, 246, 0.45);
+}
+
+#brand-lines {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  margin-top: clamp(10px, 1.6vw, 22px);
+  padding-top: 0.7em;
+  border-top: 1px solid var(--ink-faint);
+  font-size: clamp(11px, 1.15vw, 15px);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+
+#brand-cn {
+  letter-spacing: 0.42em;
+  color: var(--ink-dim);
+}
+
+/* ---------------- 菜单 ---------------- */
+
+#menucontainer {
+  position: absolute;
+  z-index: 4;
+  top: auto;
+  right: auto;
+  left: var(--pad);
+  bottom: calc(var(--pad) * 1.15);
+  width: min(430px, 44vw);
+  text-align: left;
+}
+
+#menu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  font-size: inherit;
+  text-align: left;
+  color: var(--ink);
+}
+
+.mi {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0.62em 0 0.62em 1.05em;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--ink-faint);
+  background: none;
+  text-align: left;
+  font-family: var(--display);
+  font-size: clamp(14px, 1.55vw, 20px);
+  letter-spacing: 0.16em;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transform: none;
+  text-shadow: none;
+  transition: color 0.18s ease, padding-left 0.18s ease, background 0.18s ease;
+}
+
+.mi:last-of-type {
+  border-bottom: 1px solid var(--ink-faint);
+}
+
+.mi::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 7px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--signal);
+  opacity: 0;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: opacity 0.18s ease;
+}
+
+.mi:hover,
+.mi:focus-visible {
+  color: var(--ink);
+  padding-left: 1.45em;
+  background: linear-gradient(90deg, rgba(139, 92, 246, 0.14), transparent 70%);
+}
+
+.mi:hover::before,
+.mi:focus-visible::before {
+  opacity: 1;
+}
+
+.mi:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+#start.mi-primary {
+  color: var(--ink);
+  font-size: clamp(26px, 3.6vw, 48px);
+}
+
+#start.mi-primary:hover,
+#start.mi-primary:focus-visible {
+  color: var(--signal);
+}
+
+.mi-primary {
+  padding-top: 0.5em;
+  padding-bottom: 0.5em;
+  font-size: clamp(30px, 4.4vw, 58px);
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--ink);
+  border-top: 0;
+  border-bottom: 2px solid var(--signal);
+}
+
+.mi-primary::before {
+  display: none;
+}
+
+.mi-primary:hover {
+  color: var(--signal);
+  padding-left: 1.05em;
+  background: none;
+}
+
+/* 菜单底部：名单 + 语言 + 版本 */
+#menu-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: clamp(12px, 1.8vw, 26px);
+}
+
+#foot-right {
+  display: flex;
+  align-items: baseline;
+  gap: 1.2em;
+}
+
+.mi-ghost {
+  width: auto;
+  padding: 0.35em 0;
+  border: 0;
+  font-size: clamp(11px, 1.1vw, 14px);
+  letter-spacing: 0.3em;
+  color: var(--steel);
+}
+
+.mi-ghost:hover {
+  padding-left: 0;
+  background: none;
+  color: var(--ink);
+}
+
+#version {
+  font-family: var(--display);
+  font-size: clamp(11px, 1.05vw, 13px);
+  letter-spacing: 0.22em;
+  color: rgba(143, 136, 166, 0.6);
+}
+
+/* ---------------- 右下：赛历规格 ---------------- */
+
+#specs {
+  position: absolute;
+  z-index: 3;
+  right: var(--pad);
+  bottom: calc(var(--pad) * 1.15);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  text-align: right;
+  pointer-events: none;
+}
+
+#specs .spec {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.1em;
+  align-items: baseline;
+  font-size: clamp(9px, 0.95vw, 12px);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+#specs .k {
+  color: rgba(143, 136, 166, 0.7);
+}
+
+#specs .v {
+  font-family: var(--display);
+  letter-spacing: 0.12em;
+  color: var(--ink-dim);
+  min-width: 8ch;
+}
+
+/* ---------------- 游戏画布层 ----------------
+ * 原版 index.html 用内联样式做这层布局，重写外壳时必须补回，
+ * 否则 HUD 画布会把 WebGL 画布挤出视口（表现为 3D 全黑）。
+ */
+#step-4 {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--base);
+}
+
+#main {
+  position: absolute;
+  inset: 0;
+}
+
+#main canvas,
+#step-4 canvas {
+  display: block;
+  pointer-events: none;
+}
+
+#overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#overlay canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------------- 步骤页 ---------------- */
+
+#step-2 {
+  background-color: var(--base);
+  background-image: none;
+  font-family: var(--display);
+  font-size: clamp(16px, 1.8vw, 22px);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* ---------------- 键位表 ---------------- */
+#keys-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.4vh, 18px);
+}
+
+/* 每行同宽、两列对齐，避免键帽长短不同导致列歪 */
+.key-row {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  align-items: center;
+  gap: 1.4em;
+  width: min(430px, 74vw);
+}
+
+.key-cap {
+  justify-self: center;
+  min-width: 6ch;
+  padding: 0.26em 0.75em;
+  border: 1px solid rgba(239, 234, 247, 0.26);
+  border-bottom-width: 3px;
+  border-bottom-color: rgba(139, 92, 246, 0.55);
+  font-family: var(--display);
+  font-size: clamp(13px, 1.35vw, 19px);
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--ink);
+  background: rgba(239, 234, 247, 0.04);
+}
+
+.key-desc {
+  min-width: 11ch;
+  font-size: clamp(12px, 1.15vw, 15px);
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+}
+
+[data-lang='zh'] .key-cap {
+  font-family: var(--text);
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+#ctrl-help,
+#ctrl-help-end {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(24px, 6vh, 64px);
+  text-align: center;
+  font-family: var(--display);
+  letter-spacing: 0.3em;
+  font-size: clamp(12px, 1.2vw, 16px);
+  color: var(--ink-dim);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+/* ---------------- 中文排版 ----------------
+ * Bebas Neue 没有汉字字形，中文界面必须切回文字字体栈并收紧字距。
+ */
+[data-lang='zh'] .mi,
+[data-lang='zh'] #step-2,
+[data-lang='zh'] #step-5,
+[data-lang='zh'] #ctrl-help,
+[data-lang='zh'] #ctrl-help-end,
+[data-lang='zh'] #loading-label {
+  font-family: var(--text);
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+[data-lang='zh'] .mi {
+  font-size: clamp(15px, 1.45vw, 20px);
+  padding-top: 0.72em;
+  padding-bottom: 0.72em;
+}
+
+[data-lang='zh'] #start.mi-primary {
+  font-size: clamp(26px, 3.2vw, 44px);
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+
+[data-lang='zh'] #brand-lines {
+  letter-spacing: 0.2em;
+}
+
+[data-lang='zh'] #loading-label {
+  letter-spacing: 0.32em;
+}
+
+[data-lang='zh'] #specs .spec {
+  letter-spacing: 0.14em;
+}
+
+[data-lang='zh'] #specs .v {
+  font-family: var(--text);
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+[data-lang='zh'] #version {
+  font-family: var(--text);
+  letter-spacing: 0.08em;
+}
+
+[data-lang='zh'] #credits b {
+  font-family: var(--text);
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+#step-3 {
+  background: var(--base);
+}
+
+#step-3 #progressbar {
+  background: linear-gradient(90deg, var(--signal), var(--ice));
+  box-shadow: 0 0 28px rgba(139, 92, 246, 0.7);
+}
+
+#loading-label {
+  position: absolute;
+  left: var(--pad);
+  bottom: calc(var(--pad) * 0.8);
+  font-family: var(--display);
+  font-size: clamp(12px, 1.2vw, 16px);
+  letter-spacing: 0.42em;
+  color: var(--steel);
+}
+
+#step-5 {
+  background: var(--base);
+  color: var(--ink);
+  font-family: var(--display);
+}
+
+#step-5 #time {
+  font-family: var(--display);
+  font-size: clamp(64px, 13vw, 190px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: 0 0 60px rgba(139, 92, 246, 0.5);
+}
+
+/* ---------------- 制作名单 ---------------- */
+
+#credits {
+  background: var(--base);
+  color: var(--ink-dim);
+  font-family: var(--text);
+  font-size: clamp(12px, 1.05vw, 14px);
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+#credits h3 {
+  font-family: var(--display);
+  font-size: clamp(15px, 1.5vw, 19px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin: 1.8em 0 0.6em;
+}
+
+#credits p {
+  margin: 0 0 1.4em;
+}
+
+#credits b {
+  font-family: var(--display);
+  font-weight: normal;
+  font-size: clamp(13px, 1.25vw, 16px);
+  letter-spacing: 0.16em;
+  color: var(--ink);
+}
+
+#credits h4 {
+  font-family: var(--display);
+  font-weight: normal;
+  font-size: clamp(12px, 1.1vw, 14px);
+  letter-spacing: 0.28em;
+  color: rgba(143, 136, 166, 0.7);
+  margin-top: 2.4em;
+}
+
+/* ---------------- 移动端 ---------------- */
+
+@media (max-width: 760px) {
+  #menucontainer {
+    left: var(--pad);
+    right: var(--pad);
+    width: auto;
+    bottom: calc(var(--pad) * 0.9);
+  }
+
+  #specs {
+    display: none;
+  }
+
+  #brand {
+    top: var(--pad);
+  }
+
+  #scrim {
+    background:
+      linear-gradient(to top, rgba(11, 10, 16, 0.97) 20%, rgba(11, 10, 16, 0.5) 58%, transparent 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #global,
+  #ctrl-help {
+    animation: none;
+  }
+
+  .mi,
+  .mi::before {
+    transition: none;
+  }
+}
