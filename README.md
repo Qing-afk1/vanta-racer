@@ -1,5 +1,7 @@
 # VANTA · 夜行线
 
+在线试玩：<https://qing-afk1.github.io/vanta-racer/>　源码：<https://github.com/Qing-afk1/vanta-racer>
+
 一款在浏览器里跑的反重力竞速游戏：WebGL 渲染 + Canvas HUD，中英双语。
 品牌、文案、赛历、键位、手感全部收敛到单一配置文件——改一处，全局生效。
 
