@@ -282,8 +282,12 @@ bkcore.hexgl.HexGL.prototype.displayScore = function(f, l)
 
 bkcore.hexgl.HexGL.prototype.initRenderer = function()
 {
+	// 设备像素比：高 DPI 屏幕上按物理像素渲染，避免被浏览器放大后发虚
+	var dpr = Math.min(window.devicePixelRatio || 1, 2);
+	this.dpr = dpr;
+
 	var renderer = new THREE.WebGLRenderer({
-		antialias: false,
+		antialias: this.quality > 1,
 		clearColor: 0x000000
 	});
 
@@ -299,8 +303,15 @@ bkcore.hexgl.HexGL.prototype.initRenderer = function()
 
 	renderer.autoClear = false;
 	renderer.sortObjects = false;
-	renderer.setSize( this.width, this.height );
+
+	// drawing buffer 用物理像素，显示尺寸用 CSS 像素
+	renderer.setSize( this.width * dpr, this.height * dpr );
+	renderer.domElement.style.width = this.width + "px";
+	renderer.domElement.style.height = this.height + "px";
 	renderer.domElement.style.position = "relative";
+
+	// 供 Loader 使用：本机 GPU 支持的最大各向异性等级
+	try { bkcore.threejs.maxAnisotropy = renderer.getMaxAnisotropy(); } catch(e) { bkcore.threejs.maxAnisotropy = 1; }
 
 	this.containers.main.appendChild( renderer.domElement );
 	this.canvas = renderer.domElement;
@@ -325,7 +336,9 @@ bkcore.hexgl.HexGL.prototype.initHUD = function()
 bkcore.hexgl.HexGL.prototype.initGameComposer = function()
 {
 	var renderTargetParameters = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBFormat, stencilBuffer: false };
-	var renderTarget = new THREE.WebGLRenderTarget( this.width, this.height, renderTargetParameters );
+	// 跟随渲染器的物理像素尺寸，否则后处理会把整帧降采样回 CSS 分辨率
+	var rtW = this.canvas.width, rtH = this.canvas.height;
+	var renderTarget = new THREE.WebGLRenderTarget( rtW, rtH, renderTargetParameters );
 
 	// GAME COMPOSER
 	var renderSky = new THREE.RenderPass( this.manager.get("sky").scene, this.manager.get("sky").camera );
@@ -365,11 +378,21 @@ bkcore.hexgl.HexGL.prototype.initGameComposer = function()
 	// desktop + quality mid or high
 	if(this.quality > 2)
 	{
-		var effectBloom = new THREE.BloomPass( 0.8, 25, 4 , 256);
+		var effectBloom = new THREE.BloomPass( 0.55, 25, 4 , 512);
 
 		this.composers.game.addPass( effectBloom );
 
 		this.extras.bloom = effectBloom;
+	}
+
+	// 锐化：bloom 会把画面整体柔化，补一个 unsharp mask 拉回边缘
+	if(this.quality > 1)
+	{
+		var effectSharpen = new THREE.ShaderPass( bkcore.threejs.Shaders[ "sharpen" ] );
+		effectSharpen.uniforms[ "resolution" ].value = new THREE.Vector2( this.canvas.width, this.canvas.height );
+		effectSharpen.uniforms[ "amount" ].value = 0.42;
+		this.composers.game.addPass( effectSharpen );
+		this.extras.sharpen = effectSharpen;
 	}
 
 	// desktop + quality low, mid or high

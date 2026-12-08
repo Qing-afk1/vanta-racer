@@ -17,10 +17,14 @@ bkcore.hexgl.HUD = function(opts)
 	this.height = opts.height;
 
 	this.canvas = document.createElement('canvas');
-	this.canvas.width = this.width;
-	this.canvas.height = this.height;
+
+	// HUD 也按物理像素绘制，否则文字和速度条同样发虚
+	this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+	this.canvas.width = Math.round(this.width * this.dpr);
+	this.canvas.height = Math.round(this.height * this.dpr);
 
 	this.ctx = this.canvas.getContext('2d');
+	this.ctx.scale(this.dpr, this.dpr);
 	this.ctx.textAlign = "center";
 
 	this.bg = opts.bg;
@@ -86,8 +90,12 @@ bkcore.hexgl.HUD.prototype.resize = function(w, h)
 {
 	this.width = w;
 	this.height = h;
-	this.canvas.width = w;
-	this.canvas.height = h;
+	this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+	this.canvas.width = Math.round(w * this.dpr);
+	this.canvas.height = Math.round(h * this.dpr);
+	// 改 canvas 尺寸会重置变换，必须重新 scale
+	this.ctx.scale(this.dpr, this.dpr);
+	this.ctx.textAlign = "center";
 }
 
 bkcore.hexgl.HUD.prototype.display = function(msg, duration)

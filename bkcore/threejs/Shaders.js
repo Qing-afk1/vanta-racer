@@ -948,3 +948,54 @@ bkcore.threejs.Shaders =
 	}
 
 };
+
+/* 锐化（unsharp mask）：取上下左右 4 像素均值当低频，原始值减去低频再放大回去 */
+bkcore.threejs.Shaders.sharpen = {
+
+	uniforms: {
+		"tDiffuse":	{ type: "t", value: null },
+		"resolution":	{ type: "v2", value: new THREE.Vector2( 1024, 1024 ) },
+		"amount":	{ type: "f", value: 0.65 }
+	},
+
+	vertexShader: [
+
+		"varying vec2 vUv;",
+
+		"void main() {",
+
+			"vUv = uv;",
+			"gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );",
+
+		"}"
+
+	].join("\n"),
+
+	fragmentShader: [
+
+		"uniform sampler2D tDiffuse;",
+		"uniform vec2 resolution;",
+		"uniform float amount;",
+		"varying vec2 vUv;",
+
+		"void main() {",
+
+			"vec2 px = 1.0 / resolution;",
+
+			"vec4 c = texture2D( tDiffuse, vUv );",
+
+			"vec4 n = texture2D( tDiffuse, vUv + vec2( px.x, 0.0 ) )",
+				"+ texture2D( tDiffuse, vUv - vec2( px.x, 0.0 ) )",
+				"+ texture2D( tDiffuse, vUv + vec2( 0.0, px.y ) )",
+				"+ texture2D( tDiffuse, vUv - vec2( 0.0, px.y ) );",
+			"n *= 0.25;",
+
+			"vec3 sharpened = c.rgb + ( c.rgb - n.rgb ) * amount;",
+
+			"gl_FragColor = vec4( clamp( sharpened, 0.0, 1.0 ), c.a );",
+
+		"}"
+
+	].join("\n")
+
+};

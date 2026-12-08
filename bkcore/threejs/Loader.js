@@ -162,16 +162,25 @@ bkcore.threejs.Loader.prototype.loadTexture = function(name, url)
 {
 	var self = this;
 	this.updateState("textures", name, false);
-	this.data.textures[name] = THREE.ImageUtils.loadTexture(
+
+	var tex = THREE.ImageUtils.loadTexture(
 		url, 
 		bkcore.NONE, 
 		function(){ 
+			// 各向异性过滤：赛道这种大斜角面片不加，远处就是一团糊
+			if(bkcore.threejs.maxAnisotropy)
+			{
+				tex.anisotropy = bkcore.threejs.maxAnisotropy;
+				tex.needsUpdate = true;
+			}
 			self.updateState("textures", name, true); 
 		}, 
 		function(){ 
 			self.errorCallback.call(self, name); 
 		}
 	);
+
+	this.data.textures[name] = tex;
 }
 
 bkcore.threejs.Loader.prototype.loadTextureCube = function(name, url)
