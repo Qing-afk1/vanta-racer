@@ -110,12 +110,6 @@
         '</span><span class="key-desc">' + k[1] + '</span></div>';
     }).join('');
 
-    $('c-this-build-title').textContent = Y.t('credits_thisBuild');
-    $('c-original-title').textContent = Y.t('credits_original');
-    $('c-contrib-title').textContent = Y.t('credits_contributors');
-    $('c-graphics-title').textContent = Y.t('credits_graphics');
-    $('c-engine-title').textContent = Y.t('credits_engine');
-    $('c-close').textContent = Y.t('credits_close');
 
     /* 菜单主题随所选赛道变色；3D 展台切换模型与灯光 */
     document.documentElement.setAttribute('data-track', track.id);
