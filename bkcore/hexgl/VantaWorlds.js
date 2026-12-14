@@ -72,17 +72,20 @@
     x.fillStyle = '#000'; x.fillRect(0, 0, MAP, MAP);
     x.lineJoin = 'round'; x.lineCap = 'round';
     function path() { x.beginPath(); for (var i = 0; i <= N; i++) { var p = tr.C[i % N]; var px = MAP / 2 + p[0] * RATIO, py = MAP / 2 + p[1] * RATIO; if (i === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.closePath(); }
-    // 缓冲路肩（r=170：会擦碰减速，但不会直接坠落）
-    path(); x.strokeStyle = 'rgb(170,0,0)'; x.lineWidth = 2 * (tr.width + tr.runoff) * RATIO; x.stroke();
-    // 路面（纯白 r=255）
-    path(); x.strokeStyle = 'rgb(255,255,255)'; x.lineWidth = 2 * tr.width * RATIO; x.stroke();
+    // 与原版 Cityscape collision.png 相同的约定：
+    //   纯白 r=255 = 可行驶路面；边缘抗锯齿产生的灰阶/黑色为碰撞区；纯黑外场 r=0。
+    // ShipControls.collisionCheck：r<255 立即擦碰减速并扣护盾；左右探针与前方探针 r<128 才触发坠落。
+    // 白色路面的半宽与两侧实体霓虹护栏中心对齐（W + runoff - 7），所见即可跑区域。
+    var roadHalf = tr.width + 1; // 与原版一致只把白色路面视为完整可行驶区；紧贴两侧路缘石内沿（W）
+    tr.roadHalf = roadHalf;
+    path(); x.strokeStyle = 'rgb(255,255,255)'; x.lineWidth = 2 * roadHalf * RATIO; x.stroke();
     // 检查点：起点 0 / 分段 1、2（g=255，b=索引）
     [0, 0.335, 0.668].forEach(function (t, idx) {
       var i = idx === 0 ? 0 : tr.indexAt(t); var p = tr.C[i], nn = tr.Nrm[i], tx = tr.T[i];
       // 判定带加宽到 28px（约 82 世界单位），低帧率下单帧位移较大也不会跳过检查点
       x.save(); x.strokeStyle = 'rgb(255,255,' + idx + ')'; x.lineWidth = 28; x.lineCap = 'butt';
-      x.beginPath(); x.moveTo(MAP / 2 + (p[0] - nn[0] * tr.width) * RATIO, MAP / 2 + (p[1] - nn[1] * tr.width) * RATIO);
-      x.lineTo(MAP / 2 + (p[0] + nn[0] * tr.width) * RATIO, MAP / 2 + (p[1] + nn[1] * tr.width) * RATIO); x.stroke();
+      x.beginPath(); x.moveTo(MAP / 2 + (p[0] - nn[0] * roadHalf) * RATIO, MAP / 2 + (p[1] - nn[1] * roadHalf) * RATIO);
+      x.lineTo(MAP / 2 + (p[0] + nn[0] * roadHalf) * RATIO, MAP / 2 + (p[1] + nn[1] * roadHalf) * RATIO); x.stroke();
       if (idx === 0) { // 起跑线：双线格纹的第 2 条用 b=0 不能加，留白间隔即可
         x.strokeStyle = 'rgb(254,254,254)'; // r!=255 仅作视觉刻度，不参与检查点判定
       }
@@ -104,21 +107,33 @@
   }
 
   function buildHeight(tr) {
-    var c = canvas(MAP, MAP), x = c.getContext('2d'), N = tr.count;
-    x.fillStyle = '#000'; x.fillRect(0, 0, MAP, MAP);
-    x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = 2 * (tr.width + tr.runoff) * RATIO;
-    for (var i = 0; i < N; i++) {
-      var a = tr.C[i], b = tr.C[(i + 1) % N], ta = tr.cum[i] / tr.total, tb = tr.cum[i + 1] / tr.total;
-      var y = Math.max(tr.y(ta), tr.y(tb)), raw = Math.round((y - 4) * 10);
-      // ImageData.getPixelF 的通道权重是 (1, 255, 65025)，按该权重精确编码
-      var gg = Math.floor(raw / 255), rr = raw - gg * 255;
-      x.strokeStyle = 'rgb(' + rr + ',' + gg + ',0)';
-      x.beginPath(); x.moveTo(MAP / 2 + a[0] * RATIO, MAP / 2 + a[1] * RATIO); x.lineTo(MAP / 2 + b[0] * RATIO, MAP / 2 + b[1] * RATIO); x.stroke();
-    }
+    // 高度不再用粗线 Canvas 栅格化：宽笔画的圆角相互覆盖会留下大块错误高度，
+    // 导致赛车沿坡道行驶时突然被吸到路面以下。改为按最近中心线段实时求精确高度。
+    var c = canvas(MAP, MAP);
     var hm = Object.create(bkcore.ImageData.prototype);
-    hm.pixels = x.getImageData(0, 0, MAP, MAP); hm.loaded = true;
-    // 原始贴图在 RGB 进位处的双线性插值会跳变；高度直接取最近像素，消除该隐患
-    hm.getPixelFBilinear = function (fx, fy) { return this.getPixelF(Math.round(fx), Math.round(fy)); };
+    hm.pixels = c.getContext('2d').getImageData(0, 0, MAP, MAP);
+    hm.loaded = true;
+    hm.source = 'analytic-centerline';
+    var N = tr.count, C = tr.C, yS = [];
+    for (var k = 0; k < N; k++) yS.push(tr.y(tr.cum[k] / tr.total));
+    hm.heightAtWorld = function (wx, wz) {
+      var bestD = Infinity, bestY = 0;
+      for (var i = 0; i < N; i++) {
+        var j = (i + 1) % N, ax = C[i][0], az = C[i][1], bx = C[j][0], bz = C[j][1];
+        var dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+        var t = ((wx - ax) * dx + (wz - az) * dz) / l2;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        var qx = ax + dx * t - wx, qz = az + dz * t - wz, d = qx * qx + qz * qz;
+        if (d < bestD) { bestD = d; bestY = yS[i] + (yS[j] - yS[i]) * t; }
+      }
+      return bestY;
+    };
+    // ShipControls.heightCheck: height = raw / heightScale + heightBias
+    // 返回 (elev - 4) * 10，使悬浮高度 = elev + 0.65（heightBias 4.65, scale 10）
+    hm.getPixelFBilinear = function (fx, fy) {
+      var wx = (fx - MAP / 2) / RATIO, wz = (fy - MAP / 2) / RATIO;
+      return (hm.heightAtWorld(wx, wz) - 4.0) * 10.0;
+    };
     return hm;
   }
 
@@ -304,6 +319,23 @@
     return textureFromCanvas(c, true);
   }
 
+  // 分段式赛道路缘石：亮色 / 深色块沿赛道交替，边界一眼可辨（同时是速度节奏参照）
+  function curbTexture(theme) {
+    var c = canvas(128, 128), x = c.getContext('2d');
+    x.fillStyle = rgb(theme.skirt || 0x0a1220); x.fillRect(0, 0, 128, 128);
+    x.fillStyle = rgb(theme.rail); x.fillRect(0, 0, 128, 68);
+    // 亮块内的渐变高光与横向细刻线，避免看起来像纯色贴纸
+    var g = x.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0.0)'); g.addColorStop(0.45, 'rgba(255,255,255,0.34)'); g.addColorStop(0.55, 'rgba(255,255,255,0.34)'); g.addColorStop(1, 'rgba(0,0,0,0.30)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 68);
+    x.fillStyle = 'rgba(0,0,0,0.20)';
+    for (var y = 0; y < 68; y += 11) x.fillRect(0, y, 128, 2);
+    // 暗块也保留一点主题色反射，保证远处仍能连成一条边界
+    var d = x.createLinearGradient(0, 68, 0, 128); d.addColorStop(0, rgba(theme.railDim || theme.rail, 0.28)); d.addColorStop(1, rgba(theme.railDim || theme.rail, 0.08));
+    x.fillStyle = d; x.fillRect(0, 68, 128, 60);
+    return textureFromCanvas(c, true);
+  }
+
   function softDiscTexture() {
     var c = canvas(128, 128), x = c.getContext('2d'); var g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.22, 'rgba(255,255,255,0.8)'); g.addColorStop(0.55, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -375,7 +407,7 @@
     for (var k = 0; k < tr.count; k += 4) {
       [-1, 1].forEach(function (sd) {
         if (r() < 0.34) return;
-        var off = sd * (tr.width + tr.runoff + 70 + r() * 320);
+        var off = sd * (tr.width + tr.runoff + 170 + r() * 320);
         var p = tr.pointAt(k, 0), nn = tr.Nrm[k];
         var px = p[0] + nn[0] * off + (r() - 0.5) * 110, pz = p[2] + nn[1] * off + (r() - 0.5) * 110;
         var big = r();
@@ -386,7 +418,7 @@
     }
     // 晶体簇：主晶旁斜生 2-4 根小晶
     for (var cIdx = 0; cIdx < 34; cIdx++) {
-      var si = Math.floor(r() * tr.count), sd2 = r() < 0.5 ? -1 : 1, off2 = sd2 * (tr.width + tr.runoff + 130 + r() * 520);
+      var si = Math.floor(r() * tr.count), sd2 = r() < 0.5 ? -1 : 1, off2 = sd2 * (tr.width + tr.runoff + 230 + r() * 520);
       var cp = tr.pointAt(si, 0), cn = tr.Nrm[si]; var ax = cp[0] + cn[0] * off2, az = cp[2] + cn[1] * off2;
       var mainH = 240 + r() * 520, mainR = 34 + r() * 46; crystal(ax, groundY - 6, az, mainR, mainH, sd2 * 0.11, r() * TAU, Math.floor(r() * 3), 1);
       var cnt = 2 + Math.floor(r() * 3);
@@ -471,7 +503,7 @@
     for (var k = 0; k < tr.count; k += 3) {
       [-1, 1].forEach(function (sd) {
         if (r() < 0.24) return;
-        var off = sd * (tr.width + tr.runoff + 60 + r() * 280);
+        var off = sd * (tr.width + tr.runoff + 160 + r() * 280);
         var p = tr.pointAt(k, 0), nn = tr.Nrm[k];
         var px = p[0] + nn[0] * off + (r() - 0.5) * 100, pz = p[2] + nn[1] * off + (r() - 0.5) * 100;
         var h = 80 + Math.pow(r(), 1.7) * 520; pillar(px, groundY - 6, pz, 18 + r() * 36 + h * 0.035, h, sd * (0.02 + r() * 0.16), r() * TAU, r() > 0.5 ? 1 : 0, r() > 0.6 ? 1 : 0);
@@ -479,7 +511,7 @@
     }
     // 岩柱簇 + 熔岩热缝
     for (var cI = 0; cI < 30; cI++) {
-      var si = Math.floor(r() * tr.count), sd2 = r() < 0.5 ? -1 : 1, off2 = sd2 * (tr.width + tr.runoff + 110 + r() * 480);
+      var si = Math.floor(r() * tr.count), sd2 = r() < 0.5 ? -1 : 1, off2 = sd2 * (tr.width + tr.runoff + 210 + r() * 480);
       var cp = tr.pointAt(si, 0), cn = tr.Nrm[si]; var ax = cp[0] + cn[0] * off2, az = cp[2] + cn[1] * off2;
       var mh = 220 + r() * 560, mr = 42 + r() * 62; pillar(ax, groundY - 8, az, mr, mh, sd2 * 0.08, r() * TAU, 0, 1);
       var cnt = 2 + Math.floor(r() * 3);
@@ -576,7 +608,7 @@
     // 沿路两侧：不同大小的环，错落悬浮
     for (var k = 0; k < tr.count; k += 7) {
       var sd = (k / 7) % 2 === 0 ? 1 : -1;
-      var off = sd * (tr.width + tr.runoff + 240 + r() * 480);
+      var off = sd * (tr.width + tr.runoff + 340 + r() * 480);
       var p = tr.pointAt(k, 0), nn = tr.Nrm[k];
       var px = p[0] + nn[0] * off, pz = p[2] + nn[1] * off;
       var R = 0.0;
@@ -608,7 +640,7 @@
     for (var k2 = 0; k2 < tr.count; k2 += 6) {
       [-1, 1].forEach(function (sdd) {
         if (r() < 0.38) return;
-        var off2 = sdd * (tr.width + tr.runoff + 95 + r() * 260);
+        var off2 = sdd * (tr.width + tr.runoff + 195 + r() * 260);
         var p2 = tr.pointAt(k2, 0), n2 = tr.Nrm[k2]; var px2 = p2[0] + n2[0] * off2, pz2 = p2[2] + n2[1] * off2;
         var hh = (r() < 0.25 ? 420 + r() * 330 : 110 + r() * 220);
         spire(px2, groundY + 40, pz2, 12 + hh * 0.045, hh, r() * TAU, r() < 0.5 ? 0 : (r() < 0.6 ? 2 : 1), r() < 0.65 ? 0 : (r() < 0.7 ? 1 : 2));
@@ -652,7 +684,7 @@
 
   var DEFS = {
     aurora: {
-      id: 'aurora', name: 'AURORA VEIL', cn: '极光冰原', index: '02', order: 2, width: 158, runoff: 42, seed: 1207,
+      id: 'aurora', name: 'AURORA VEIL', cn: '极光冰原', index: '02', order: 2, width: 82, runoff: 22, seed: 1207,
       profile: [2050, 1950, 1600, 1400, 1600, 1900, 1950, 1550, 1200, 1200, 1550, 1900],
       elev: { base: 62, terms: [[22, 2, -0.7], [9, 3, 0.4]] }, pads: [0.085, 0.405, 0.735],
       weather: '极光 / 冰原', lengthKm: '约 3.7 km', descent: '高速流畅', accentCss: '#63e8ff',
@@ -665,7 +697,7 @@
       }
     },
     ember: {
-      id: 'ember', name: 'EMBER RIFT', cn: '熔核裂谷', index: '03', order: 3, width: 162, runoff: 42, seed: 5521,
+      id: 'ember', name: 'EMBER RIFT', cn: '熔核裂谷', index: '03', order: 3, width: 82, runoff: 22, seed: 5521,
       profile: [1800, 1900, 1700, 1350, 1350, 1600, 2000, 1850, 1550, 1650, 1900, 1950],
       elev: { base: 372, terms: [[52, 2, 0.55], [17, 3, -0.2]] }, pads: [0.09, 0.385, 0.705, 0.875],
       weather: '熔岩 / 火山灰', lengthKm: '约 3.8 km', descent: '技术型多弯', accentCss: '#ff9a4d',
@@ -678,7 +710,7 @@
       }
     },
     solaris: {
-      id: 'solaris', name: 'SOLARIS RING', cn: '霞光天环', index: '04', order: 4, width: 156, runoff: 42, seed: 8842,
+      id: 'solaris', name: 'SOLARIS RING', cn: '霞光天环', index: '04', order: 4, width: 82, runoff: 22, seed: 8842,
       profile: [1950, 1700, 1350, 1400, 1750, 1950, 1800, 1400, 1300, 1600, 1950, 1850, 1650, 1750],
       elev: { base: 540, terms: [[42, 2, -0.9], [16, 3, 0.5]] }, pads: [0.078, 0.37, 0.64, 0.9],
       weather: '晚霞 / 云海', lengthKm: '约 3.8 km', descent: '高速 + 节奏弯', accentCss: '#ffc56b',
@@ -775,8 +807,8 @@
         var matRail = new THREE.MeshBasicMaterial({ color: def.theme.rail, fog: false });
         var matRailDim = new THREE.MeshBasicMaterial({ color: def.theme.railDim, fog: false });
         var dashT = dashTexture();
-        var matEnergy = new THREE.MeshBasicMaterial({ map: dashT, color: def.theme.railDim || 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-        var matEnergyInner = new THREE.MeshBasicMaterial({ map: dashT, color: def.theme.accent, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+        var matEnergy = new THREE.MeshBasicMaterial({ map: dashT, color: def.theme.railDim || 0xffffff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+        var matEnergyInner = new THREE.MeshBasicMaterial({ map: dashT, color: def.theme.accent, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
         tr.dashTexture = dashT;
 
         function add(geom, mat, doubleSided) { var m = new THREE.Mesh(geom, mat); if (doubleSided) m.doubleSided = true; scene.add(m); if (quality > 2 && mat !== matRail && mat !== matRailDim && mat !== matEnergy) { m.receiveShadow = true; } return m; }
@@ -784,19 +816,20 @@
         add(ribbon(tr, W + runoff, -(W + runoff), -1.0, 0, 1, 1000), matApron, true).receiveShadow = true;
         add(ribbon(tr, W, -W, 0.0, 0, 3, def.id === 'aurora' ? 105 : 118), matRoad, true).receiveShadow = true;
         // 路沿高光条
-        add(ribbon(tr, W + runoff - 1, W + runoff - 13, 1.2, 0, 1, 600), matRail, true);
-        add(ribbon(tr, -(W + runoff - 1), -(W + runoff - 13), 1.2, 0, 1, 600), matRail, true);
-        add(ribbon(tr, -(W + runoff - 28), -(W + runoff - 31), -0.6, 0, 1, 600), matRailDim, true);
-        add(ribbon(tr, W + runoff - 28, W + runoff - 31, -0.6, 0, 1, 600), matRailDim, true);
+        // 两侧宽路缘石：横跨 W+runoff-22 .. W+runoff，覆盖碰撞图的可行驶边界，亮暗交替清晰标示能跑的区域
+        var curbTex = curbTexture(def.theme);
+        var matCurb = new THREE.MeshBasicMaterial({ map: curbTex, fog: false });
+        add(ribbon(tr, W + runoff, W + runoff - 22, 1.0, 0, 1, 46), matCurb, true);
+        add(ribbon(tr, -(W + runoff), -(W + runoff - 22), 1.0, 0, 1, 46), matCurb, true);
         // 内侧能量车道
-        add(ribbon(tr, W * 0.74 + 5, W * 0.74 - 5, 0.9, 0, 1, 150), matEnergy, true);
-        add(ribbon(tr, -(W * 0.74 + 5), -(W * 0.74 - 5), 0.9, 0, 1, 150), matEnergy, true);
+        add(ribbon(tr, W * 0.74 + 3.4, W * 0.74 - 3.4, 0.9, 0, 1, 150), matEnergy, true);
+        add(ribbon(tr, -(W * 0.74 + 3.4), -(W * 0.74 - 3.4), 0.9, 0, 1, 150), matEnergy, true);
         // 内侧细光轨（与外侧粗细呼应）
-        add(ribbon(tr, W * 0.44 + 2.4, W * 0.44 - 2.4, 0.85, 0, 1, 105), matEnergyInner, true);
-        add(ribbon(tr, -(W * 0.44 + 2.4), -(W * 0.44 - 2.4), 0.85, 0, 1, 105), matEnergyInner, true);
+        add(ribbon(tr, W * 0.44 + 1.9, W * 0.44 - 1.9, 0.85, 0, 1, 105), matEnergyInner, true);
+        add(ribbon(tr, -(W * 0.44 + 1.9), -(W * 0.44 - 1.9), 0.85, 0, 1, 105), matEnergyInner, true);
         // 中央双轨
-        add(ribbon(tr, 4.8, 1.2, 0.85, 0, 1, 92), matEnergyInner, true);
-        add(ribbon(tr, -1.2, -4.8, 0.85, 0, 1, 92), matEnergyInner, true);
+        add(ribbon(tr, 4.0, 1.2, 0.85, 0, 1, 92), matEnergyInner, true);
+        add(ribbon(tr, -1.2, -4.0, 0.85, 0, 1, 92), matEnergyInner, true);
         // 桥 skirt（两侧垂直侧面）
         add(wall(tr, W + runoff, -1.0, -34, 120, false), matSkirt, true);
         add(wall(tr, -(W + runoff), -1.0, -34, 120, true), matSkirt, true);
