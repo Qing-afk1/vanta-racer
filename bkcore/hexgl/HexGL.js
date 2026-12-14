@@ -28,6 +28,10 @@ bkcore.hexgl.HexGL = function(opts)
 	this.player = opts.player == undefined ? "Anonym" : opts.player;
 
 	this.track = bkcore.hexgl.tracks[ opts.track == undefined ? 'Cityscape' : opts.track ];
+	if(!this.track) this.track = bkcore.hexgl.tracks.Cityscape;
+
+	// VANTA：所选赛艇（对应 bkcore.hexgl.crafts）
+	this.craftId = opts.craftId || 'feisar';
 
 	this.mode = opts.mode == undefined ? 'timeattack' : opts.mode;
 
@@ -378,7 +382,8 @@ bkcore.hexgl.HexGL.prototype.initGameComposer = function()
 	// desktop + quality mid or high
 	if(this.quality > 2)
 	{
-		var effectBloom = new THREE.BloomPass( 0.55, 25, 4 , 512);
+		var bloomStrength = (this.track && this.track.def && this.track.def.theme && this.track.def.theme.bloom) || 0.55;
+		var effectBloom = new THREE.BloomPass( bloomStrength, 25, 4 , 512);
 
 		this.composers.game.addPass( effectBloom );
 
@@ -466,4 +471,17 @@ bkcore.hexgl.HexGL.prototype.tweakShipControls = function()
 
 	if(this.godmode)
 		c.shieldDamage = 0.0;
+
+	// VANTA：每台赛艇的个性调校（极速 / 推力 / 转向 / 护盾倍率）
+	var craft = bkcore.hexgl.crafts && bkcore.hexgl.crafts[this.craftId];
+	if(craft && craft.tune)
+	{
+		for(var k in craft.tune)
+		{
+			if(craft.tune.hasOwnProperty(k) && typeof c[k] === 'number')
+				c[k] *= craft.tune[k];
+		}
+		// maxSpeed 已按倍率缩放，护盾上限保持 1.0；godmode 仍为最终优先级
+		if(this.godmode) c.shieldDamage = 0.0;
+	}
 }

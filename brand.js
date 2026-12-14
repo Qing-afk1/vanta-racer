@@ -15,7 +15,7 @@
     latin: 'VANTA',
     cn: '夜行线',
     series: 'YGR CIRCUIT SERIES',
-    version: '1.0.0',
+    version: '2.0.0',
     tagline: '以 700 km/h 掠过这座不睡的城市。',
 
     lang: initial,
@@ -74,7 +74,7 @@
         start: '开始比赛',
         credits: '制作名单',
         lang: 'EN',
-        prefix: { difficulty: '等级：', controls: '操作：', quality: '画质：', hud: 'HUD：', godmode: '无敌：' },
+        prefix: { craft: '载具：', track: '赛道：', difficulty: '等级：', controls: '操作：', quality: '画质：', hud: 'HUD：', godmode: '无敌：' },
         opt: {
           casual: '休闲', pro: '竞技',
           keyboard: '键盘', touch: '触控', leap: '手势', gamepad: '手柄',
@@ -116,7 +116,7 @@
         start: 'START',
         credits: 'CREDITS',
         lang: '中文',
-        prefix: { difficulty: 'CLASS: ', controls: 'CONTROLS: ', quality: 'QUALITY: ', hud: 'HUD: ', godmode: 'GODMODE: ' },
+        prefix: { craft: 'CRAFT: ', track: 'CIRCUIT: ', difficulty: 'CLASS: ', controls: 'CONTROLS: ', quality: 'QUALITY: ', hud: 'HUD: ', godmode: 'GODMODE: ' },
         opt: {
           casual: 'CASUAL', pro: 'PRO',
           keyboard: 'KEYBOARD', touch: 'TOUCH', leap: 'LEAP MOTION', gamepad: 'GAMEPAD',

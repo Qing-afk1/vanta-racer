@@ -16,6 +16,8 @@ bkcore.hexgl.ShipEffects = function(opts)
 	this.booster = opts.booster;
 	this.boosterLight = opts.boosterLight;
 	this.boosterSprite = opts.boosterSprite;
+	// VANTA：原创赛艇的多喷口矢量光焰（[ { mesh, mesh2, core, baseOpacity } ]）
+	this.boosters = opts.boosters || null;
 
 	this.useParticles = opts.useParticles;
 
@@ -130,6 +132,27 @@ bkcore.hexgl.ShipEffects.prototype.update = function(dt)
 		this.booster.material.opacity = random+opacity;
 		this.boosterSprite.opacity = random+opacity;
 		this.boosterLight.intensity = intensity*(random+0.8);
+	}
+
+	if(this.boosters && this.boosters.length)
+	{
+		var pulseT = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.006;
+		var stretch = 1.0 + boostRatio * 0.9;
+		for(var bi = 0; bi < this.boosters.length; bi++)
+		{
+			var b = this.boosters[bi];
+			if(!b.mesh) continue;
+			var flick = 0.86 + 0.14 * Math.sin(pulseT + (b.phase || 0));
+			b.mesh.material.opacity = Math.min(1, b.baseOpacity * (0.5 + opacity * 0.9) * flick);
+			b.mesh.scale.set(scale, 0.92 * scale, 1.35 * scale * stretch);
+			if(b.mesh2)
+			{
+				b.mesh2.material.opacity = Math.min(1, 0.22 * (0.55 + opacity) * flick);
+				b.mesh2.scale.set(scale, 0.95 * scale, 1.6 * scale * stretch);
+			}
+			if(b.core) { var cs = 1.0 + boostRatio * 0.35 + 0.06 * Math.sin(pulseT * 1.7); b.core.scale.set(cs, cs, cs); }
+		}
+		if(this.boosterLight) this.boosterLight.intensity = intensity * (random + 0.8) * 0.68;
 	}
 
 	// PARTICLES

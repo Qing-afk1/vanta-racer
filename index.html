@@ -21,6 +21,7 @@
     <div id="step-1">
       <div id="global"></div>
       <div id="scrim"></div>
+      <canvas id="showroom"></canvas>
 
       <header id="brand">
         <h1 id="brand-mark">VANTA</h1>
@@ -33,10 +34,12 @@
       <div id="menucontainer">
         <nav id="menu">
           <button type="button" id="start" class="mi mi-primary">开始比赛</button>
+          <button type="button" id="s-craft" class="mi">载具：FEISAR MK II</button>
+          <button type="button" id="s-track" class="mi">赛道：夜行线</button>
           <button type="button" id="s-difficulty" class="mi">等级：休闲</button>
           <button type="button" id="s-controlType" class="mi">操作：键盘</button>
-          <button type="button" id="s-quality" class="mi">画质：极高</button>
-          <button type="button" id="s-hud" class="mi">HUD：开</button>
+          <button type="button" id="s-quality" class="mi mi-minor">画质：极高</button>
+          <button type="button" id="s-hud" class="mi mi-minor">HUD：开</button>
           <button type="button" id="s-godmode" class="mi" style="display:none">无敌：关</button>
         </nav>
         <div id="menu-foot">
@@ -47,6 +50,18 @@
           </div>
         </div>
       </div>
+
+      <aside id="craft-card" aria-live="polite">
+        <div class="cc-index"><span id="cc-num">01</span> / 04</div>
+        <div class="cc-role" id="cc-role">经典全能型</div>
+        <div class="cc-name" id="cc-name">FEISAR <em>MK II</em></div>
+        <div class="cc-stats">
+          <div class="cc-stat"><span id="cc-k-speed">极速</span><i><b id="cc-v-speed"></b></i><u id="cc-n-speed"></u></div>
+          <div class="cc-stat"><span id="cc-k-handling">操控</span><i><b id="cc-v-handling"></b></i><u id="cc-n-handling"></u></div>
+          <div class="cc-stat"><span id="cc-k-shield">护盾</span><i><b id="cc-v-shield"></b></i><u id="cc-n-shield"></u></div>
+        </div>
+        <div class="cc-track"><span id="cc-track-k">当前赛道</span><strong id="cc-track-v">夜行线 · 约 3.8 km</strong><span id="cc-track-weather">城市霓虹</span></div>
+      </aside>
 
       <footer id="specs">
         <div class="spec"><span class="k" id="k-circuit">赛道</span><span class="v" id="spec-circuit">夜行线</span></div>
@@ -82,7 +97,9 @@
     <!-- ================= 制作名单 ================= -->
     <div id="credits" style="display: none">
       <h3>VANTA</h3>
-      <p><b id="c-this-build-title">本版本</b><br>YGR Circuit Series · 夜行线</p>
+      <p><b id="c-this-build-title">本版本</b><br>VANTA 2.0 · YGR Circuit Series：夜行线 / 极光冰原 / 熔核裂谷 / 霞光天环，四台赛艇</p>
+      <p><b>原作引擎</b><br>HexGL — Thibaut “BKcore” Despoulain（2015）；许可见源文件头部与仓库 LICENSE</p>
+      <p><b>二次开发与新增</b><br>界面与双语、WASD 键位、合成爆炸音效、夜间调色、极光/熔岩/晚霞赛道、暮星/天琴/新星赛艇与实时展台</p>
       <p><b id="c-original-title">渲染</b><br>Three.js r53 · WebGL 1.0 · 阴影与后处理</p>
       <p><b id="c-contrib-title">音频</b><br>Web Audio API · 程序化合成音效</p>
       <h3 id="c-graphics-title">美术资源</h3>
@@ -131,9 +148,12 @@
     <script src="bkcore/hexgl/Gameplay.js"></script>
 
     <script src="bkcore/hexgl/tracks/Cityscape.js"></script>
+    <script src="bkcore/hexgl/VantaShips.js"></script>
+    <script src="bkcore/hexgl/VantaWorlds.js"></script>
 
     <script src="bkcore/hexgl/HexGL.js"></script>
 
+    <script src="showroom.js"></script>
     <script src="launch.js"></script>
 
   </body>

@@ -404,34 +404,37 @@ bkcore.hexgl.tracks.Cityscape = {
 		}
 		scene.add( sun );
 
-		// SHIP
-		var ship = ctx.createMesh(scene, this.lib.get("geometries", "ship.feisar"), -1134*2, 10, -443*2, this.materials.ship);
-
-		var booster = ctx.createMesh(ship, this.lib.get("geometries", "booster"), 0, 0.665, -3.8, this.materials.booster);
-		booster.depthWrite = false;
-
-		var boosterSprite = new THREE.Sprite({
-			map: this.lib.get("textures", "booster.sprite"),
-			blending: THREE.AdditiveBlending,
-			useScreenCoordinates: false,
-			color: 0xffffff
-		});
-		boosterSprite.scale.set(0.02, 0.02, 0.02);
-		boosterSprite.mergeWith3D = false;
-		booster.add(boosterSprite);
-
-		var boosterLight = new THREE.PointLight(window.YG ? YG.c("ice", 0x7ee0ff) : 0x7ee0ff, 4.0, 60);
-		boosterLight.position.set(0, 0.665, -4);
-		
-		// desktop + quality low, mid or high
-		// OR
-		// mobile + quality mid or high
-		// NB booster is now enabled on desktop + low quality,
-		// when it wasn't before; this is because this booster setting
-		// is the only difference between mobile + mid quality
-		// and desktop + low quality, so I merged them for convenience
-		if(quality > 0)
-			ship.add(boosterLight);
+		// SHIP —— 原版 FEISAR，或 VANTA 原创赛艇（暮星 / 天琴 / 新星）
+		var craftId = ctx.craftId || 'feisar';
+		var ship, booster = null, boosterSprite = null, boosterLight = null, proceduralBoosters = null;
+		if(craftId === 'feisar')
+		{
+			ship = ctx.createMesh(scene, this.lib.get("geometries", "ship.feisar"), -1134*2, 10, -443*2, this.materials.ship);
+			booster = ctx.createMesh(ship, this.lib.get("geometries", "booster"), 0, 0.665, -3.8, this.materials.booster);
+			booster.depthWrite = false;
+			boosterSprite = new THREE.Sprite({
+				map: this.lib.get("textures", "booster.sprite"),
+				blending: THREE.AdditiveBlending,
+				useScreenCoordinates: false,
+				color: 0xffffff
+			});
+			boosterSprite.scale.set(0.02, 0.02, 0.02);
+			boosterSprite.mergeWith3D = false;
+			booster.add(boosterSprite);
+			boosterLight = new THREE.PointLight(window.YG ? YG.c("ice", 0x7ee0ff) : 0x7ee0ff, 4.0, 60);
+			boosterLight.position.set(0, 0.665, -4);
+			if(quality > 0)
+				ship.add(boosterLight);
+		}
+		else
+		{
+			ship = bkcore.hexgl.buildCraft(craftId);
+			ship.position.set(-1134*2, 10, -443*2);
+			scene.add(ship);
+			proceduralBoosters = ship.thrusters || [];
+			boosterLight = new THREE.PointLight(0x8f7dff, 0.0, 1);
+			boosterLight.position.set(0, 0.6, -4.3);
+		}
 
 		// SHIP CONTROLS
 		var shipControls = new bkcore.hexgl.ShipControls(ctx);
@@ -453,6 +456,7 @@ bkcore.hexgl.tracks.Cityscape = {
 			booster: booster,
 			boosterSprite: boosterSprite,
 			boosterLight: boosterLight,
+			boosters: proceduralBoosters,
 			useParticles: false
 		};
 		
@@ -461,7 +465,7 @@ bkcore.hexgl.tracks.Cityscape = {
 		{
 			fxParams.textureCloud = this.lib.get("textures", "cloud");
 			fxParams.textureSpark = this.lib.get("textures", "spark");
-			fxParams.useParticles = true;
+			fxParams.useParticles = (craftId === 'feisar');
 		}
 		ctx.components.shipEffects = new bkcore.hexgl.ShipEffects(fxParams);
 

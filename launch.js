@@ -1,7 +1,9 @@
 /* ============================================================
  * VANTA — launch.js
- * 菜单 ↔ HexGL。文案/配色/语言全部取自 brand.js。
- * 支持 ?lang=zh|en、?autostart=1、?debug=1，以及菜单内语言切换（写 localStorage）。
+ * 菜单 ↔ HexGL。文案/配色/语言取自 brand.js。
+ * 新增：赛艇 / 赛道选择（4 × 4），带动菜单右侧实时 3D 展台。
+ * 支持 ?lang=zh|en、?craft=vesper|lyra|nova|feisar、
+ *      ?track=cityscape|aurora|ember|solaris、?autostart=1&debug=1。
  * ============================================================ */
 (function () {
   var Y = window.YG || {};
@@ -22,6 +24,21 @@
     };
   }
 
+  /* ---------------- 赛艇 / 赛道清单 ---------------- */
+  var CRAFTS = bkcore.hexgl.craftList();
+  var TRACKS = [
+    { id: 'cityscape', key: 'Cityscape', no: '01', zh: '夜行线', en: 'NIGHTLINE', km: '约 3.8 km', weather: { zh: '霓虹都市', en: 'NEON CITY' }, accent: '#8b5cf6', ice: '#7ee0ff' },
+    { id: 'aurora', key: 'AuroraVeil', no: '02', zh: '极光冰原', en: 'AURORA VEIL', km: '约 3.7 km', weather: { zh: '极光 · 冰晶', en: 'AURORA · ICE' }, accent: '#67e8ff', ice: '#a99bff' },
+    { id: 'ember', key: 'EmberRift', no: '03', zh: '熔核裂谷', en: 'EMBER RIFT', km: '约 3.8 km', weather: { zh: '熔岩 · 火山灰', en: 'LAVA · ASH' }, accent: '#ff9a4d', ice: '#ffd06a' },
+    { id: 'solaris', key: 'SolarisRing', no: '04', zh: '霞光天环', en: 'SOLARIS RING', km: '约 3.8 km', weather: { zh: '晚霞 · 云海', en: 'SUNSET · CLOUDS' }, accent: '#ffc46b', ice: '#ff8fb0' }
+  ];
+
+  function indexOfParam(list, value) {
+    if (value == null) return -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === value || list[i].key === value) return i;
+    return -1;
+  }
+
   /* ---------------- 选项定义 ---------------- */
   var ITEMS = [
     { key: 'difficulty', labels: ['casual', 'pro'], dflt: (Y.difficulty && Y.difficulty.default) || 0 },
@@ -37,13 +54,16 @@
     var v = isNaN(fromUrl) ? it.dflt : fromUrl;
     state[it.key] = ((v % it.labels.length) + it.labels.length) % it.labels.length;
   });
+  state.craft = indexOfParam(CRAFTS, u('craft')); if (state.craft < 0) state.craft = 0;
+  state.track = indexOfParam(TRACKS, u('track')); if (state.track < 0) state.track = 0;
+
+  function craftName(c) {
+    if (c.id === 'feisar') return 'FEISAR MK II';
+    return Y.lang === 'zh' ? c.name + ' · ' + c.cn : c.name;
+  }
+  function trackName(t) { return t[Y.lang] || t.en; }
 
   /* ---------------- 文案渲染（可反复调用） ---------------- */
-  function circuitName() {
-    var c = (Y.circuit && Y.circuit[Y.lang]) || '';
-    return c.split('·').pop().trim();
-  }
-
   function render() {
     document.documentElement.setAttribute('data-lang', Y.lang);
     document.documentElement.setAttribute('lang', Y.lang === 'zh' ? 'zh-CN' : 'en');
@@ -67,12 +87,16 @@
       el.textContent = Y.tn('prefix', it.prefix || it.key) + Y.tn('opt', label);
     });
 
+    var craft = CRAFTS[state.craft], track = TRACKS[state.track];
+    $('s-craft').textContent = Y.tn('prefix', 'craft') + craftName(craft);
+    $('s-track').textContent = Y.tn('prefix', 'track') + track.no + ' · ' + trackName(track);
+
     $('k-circuit').textContent = Y.tn('spec', 'circuit');
     $('k-laps').textContent = Y.tn('spec', 'laps');
     $('k-craft').textContent = Y.tn('spec', 'craft');
-    $('spec-circuit').textContent = circuitName();
+    $('spec-circuit').textContent = trackName(track);
     $('spec-laps').textContent = String(Y.laps || 3);
-    $('spec-craft').textContent = Y.craft || '';
+    $('spec-craft').textContent = craftName(craft);
 
     $('loading-label').textContent = Y.t('loading');
     $('ctrl-help').textContent = Y.t('clickContinue');
@@ -92,6 +116,16 @@
     $('c-graphics-title').textContent = Y.t('credits_graphics');
     $('c-engine-title').textContent = Y.t('credits_engine');
     $('c-close').textContent = Y.t('credits_close');
+
+    /* 菜单主题随所选赛道变色；3D 展台切换模型与灯光 */
+    document.documentElement.setAttribute('data-track', track.id);
+    document.documentElement.style.setProperty('--accent', track.accent);
+    document.documentElement.style.setProperty('--signal', track.accent);
+    if (window.VantaShowroom) {
+      window.VantaShowroom.setCraft(craft);
+      window.VantaShowroom.setTheme(track);
+      window.VantaShowroom.setLang(Y.lang);
+    }
   }
 
   render();
@@ -106,9 +140,21 @@
       render();
     });
   });
+  $('s-craft').addEventListener('click', function (e) { e.stopPropagation(); state.craft = (state.craft + 1) % CRAFTS.length; render(); showroomKick(); });
+  $('s-track').addEventListener('click', function (e) { e.stopPropagation(); state.track = (state.track + 1) % TRACKS.length; render(); showroomKick(); });
+  function showroomKick() { if (window.VantaShowroom) window.VantaShowroom.kick(); }
 
   /* ---------------- 游戏启动 ---------------- */
-  function init(controlType, quality, hud, godmode, difficulty) {
+  function init(controlType, quality, hud, godmode, difficulty, trackKey, craftId) {
+    // 清掉展台画布，把 WebGL 资源留给主渲染器
+    if (window.VantaShowroom) window.VantaShowroom.pause();
+    // HUD 取色：按所选赛道主题切换；夜行线保持经典紫 / 冰蓝
+    var selTrack = TRACKS[state.track];
+    if (selTrack && Y.css && Y.css.signal) {
+      if (!Y._baseCss) Y._baseCss = { signal: Y.css.signal, ice: Y.css.ice };
+      Y.css.signal = selTrack.id === 'cityscape' ? Y._baseCss.signal : selTrack.accent;
+      Y.css.ice = selTrack.id === 'cityscape' ? Y._baseCss.ice : selTrack.ice;
+    }
     var hexGL = new bkcore.hexgl.HexGL({
       document: document,
       width: window.innerWidth,
@@ -121,7 +167,8 @@
       hud: hud === 1,
       controlType: controlType,
       godmode: godmode,
-      track: 'Cityscape'
+      track: trackKey,
+      craftId: craftId
     });
     window.hexGL = hexGL;
 
@@ -145,11 +192,16 @@
     });
   }
 
+  function startSelected() {
+    var craft = CRAFTS[state.craft], track = TRACKS[state.track];
+    return init(state.controlType, state.quality, state.hud, state.godmode, state.difficulty, track.key, craft.id);
+  }
+
   /* ---------------- 界面动作 ---------------- */
   $('step-2').addEventListener('click', function () {
     $('step-2').style.display = 'none';
     $('step-3').style.display = 'block';
-    init(state.controlType, state.quality, state.hud, state.godmode, state.difficulty);
+    startSelected();
   });
 
   $('step-5').addEventListener('click', function () {
@@ -191,6 +243,7 @@
   } else {
     startBtn.addEventListener('click', function (e) {
       e.stopPropagation();
+      if (window.VantaShowroom) window.VantaShowroom.pause();
       $('step-1').style.display = 'none';
       $('step-2').style.display = 'block';
     });
@@ -201,6 +254,7 @@
     $('step-1').style.display = 'none';
     $('step-2').style.display = 'none';
     $('step-3').style.display = 'block';
-    init(state.controlType, state.quality, state.hud, state.godmode, state.difficulty);
+    if (window.VantaShowroom) window.VantaShowroom.pause();
+    startSelected();
   }
 })();
