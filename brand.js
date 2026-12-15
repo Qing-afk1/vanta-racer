@@ -15,7 +15,7 @@
     latin: 'VANTA',
     cn: '夜行线',
     series: 'YGR CIRCUIT SERIES',
-    version: '2.0.0',
+    version: '2.1.0',
     tagline: '以 700 km/h 掠过这座不睡的城市。',
 
     lang: initial,
@@ -72,12 +72,13 @@
       zh: {
         /* 菜单 */
         start: '开始比赛',
+        handline: '手势新作 · 夜行手令',
         credits: '制作名单',
         lang: 'EN',
         prefix: { craft: '载具：', track: '赛道：', difficulty: '等级：', controls: '操作：', quality: '画质：', hud: 'HUD：', godmode: '无敌：' },
         opt: {
           casual: '休闲', pro: '竞技',
-          keyboard: '键盘', touch: '触控', leap: '手势', gamepad: '手柄',
+          keyboard: '键盘', touch: '触控', gamepad: '手柄',
           low: '低', mid: '中', high: '高', veryhigh: '极高',
           off: '关', on: '开'
         },
@@ -114,12 +115,13 @@
       },
       en: {
         start: 'START',
+        handline: 'NEW · HANDLINE',
         credits: 'CREDITS',
         lang: '中文',
         prefix: { craft: 'CRAFT: ', track: 'CIRCUIT: ', difficulty: 'CLASS: ', controls: 'CONTROLS: ', quality: 'QUALITY: ', hud: 'HUD: ', godmode: 'GODMODE: ' },
         opt: {
           casual: 'CASUAL', pro: 'PRO',
-          keyboard: 'KEYBOARD', touch: 'TOUCH', leap: 'LEAP MOTION', gamepad: 'GAMEPAD',
+          keyboard: 'KEYBOARD', touch: 'TOUCH', gamepad: 'GAMEPAD',
           low: 'LOW', mid: 'MID', high: 'HIGH', veryhigh: 'VERY HIGH',
           off: 'OFF', on: 'ON'
         },

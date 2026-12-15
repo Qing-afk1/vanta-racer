@@ -3,6 +3,20 @@
 > 在 HexGL 既有引擎与夜行线场景之上扩展的 **4 赛道 × 4 赛艇** 版本。  
 > 原版作者与许可：Thibaut “BKcore” Despoulain / HexGL，见仓库 `LICENSE` 与各源文件头部的版权声明。
 
+## 2.1 新作：夜行手令 · 真正的手势夜航
+
+主菜单新增「**手势新作 · 夜行手令**」，进入 [`handline.html`](handline.html)：一个**真正用摄像头和本机 MediaPipe GestureRecognizer 识别手势**的独立一分钟街机模式。
+
+- 张开手掌、握拳、比耶分别对应开掌 / 握拳 / 胜利三种手印；左右移动手掌同时控制夜梭变道。
+- 60 秒、36 道手令门、三枚夜航护盾、连印倍率、S–D 评阶与本机最佳成绩；缺手自动暂停冻结计时，手回来再继续。
+- 摄像头帧不离开浏览器：模型与 WASM 均随站点本地提供，不依赖 Leap Motion 或其他体感外设。
+- 主菜单旧操作循环仅保留键盘 / 触控 / 手柄，旧的失联 Leap 选项已移除且不再加载脚本；夜行手令中的键盘模式明确标注为试玩。
+- 实现、操作、隐私、第三方许可与实测记录见 [`handline/README.md`](handline/README.md)。
+
+在线入口：<https://qing-afk1.github.io/vanta-racer/handline.html>
+
+---
+
 ## 2.0 新增内容
 
 ### 三台原创赛艇（运行时建模，无外部模型文件）
@@ -254,7 +268,11 @@ yg-racer/
   css/theme.css       视觉
   bkcore/hexgl/       游戏逻辑：主循环 / HUD / Gameplay / ShipControls / tracks
   bkcore.coffee/      工具与控制器（CoffeeScript 源 + 编译产物）
-  libs/               Three.js r53、后处理、Leap Motion
+  libs/               Three.js r53、后处理（Leap Motion 仅留原始档案，页面不再加载）
+  handline.html       夜行手令 · 手势夜航仪表页面
+  css/handline.css    手势新作独立视觉系统
+  handline/js/        手势输入 / 游戏规则与渲染 / 合成音效 / 界面状态机
+  handline/vendor/    本地 MediaPipe GestureRecognizer 模型、WASM 与许可
   textures/           低清贴图；textures.full/ 是高清版（互换两个目录即可切换）
   geometries/         赛道与飞船几何
   audio/              ogg
@@ -263,7 +281,6 @@ yg-racer/
 ## 还没做 / 可以接着做
 
 - 天空盒换成真正生成的夜空（现在是原图调色），配城市灯火自发光贴图
-- 第二赛道（复制 `Cityscape.js` 改 `lib` 路径与 `checkpoints`）
 - 幽灵车 / 最佳圈速回放（`RaceData.js` 已有导出雏形）
 - 在线排行榜（原来是写死的 `Ladder.js`，可接自己的接口）
 - 手机端触控 UI（`css/mobile-controls-*.jpg` 现成素材没启用）

@@ -42,7 +42,8 @@
   /* ---------------- 选项定义 ---------------- */
   var ITEMS = [
     { key: 'difficulty', labels: ['casual', 'pro'], dflt: (Y.difficulty && Y.difficulty.default) || 0 },
-    { key: 'controlType', prefix: 'controls', labels: ['keyboard', 'touch', 'leap', 'gamepad'], dflt: touch ? 1 : 0 },
+    /* labels 是菜单显示项；values 是引擎控制编号（原 Leap 通道已从可选操作中移除）。 */
+    { key: 'controlType', prefix: 'controls', labels: ['keyboard', 'touch', 'gamepad'], values: [0, 1, 3], dflt: touch ? 1 : 0 },
     { key: 'quality', labels: ['low', 'mid', 'high', 'veryhigh'], dflt: 3 },
     { key: 'hud', labels: ['off', 'on'], dflt: 1 },
     { key: 'godmode', labels: ['off', 'on'], dflt: 0 }
@@ -52,7 +53,12 @@
   ITEMS.forEach(function (it) {
     var fromUrl = parseInt(u(it.key), 10);
     var v = isNaN(fromUrl) ? it.dflt : fromUrl;
-    state[it.key] = ((v % it.labels.length) + it.labels.length) % it.labels.length;
+    if (it.values) {
+      var valueIndex = it.values.indexOf(v);
+      state[it.key] = valueIndex >= 0 ? valueIndex : it.dflt;
+    } else {
+      state[it.key] = ((v % it.labels.length) + it.labels.length) % it.labels.length;
+    }
   });
   state.craft = indexOfParam(CRAFTS, u('craft')); if (state.craft < 0) state.craft = 0;
   state.track = indexOfParam(TRACKS, u('track')); if (state.track < 0) state.track = 0;
@@ -76,6 +82,7 @@
     $('brand-series').textContent = Y.series || '';
 
     $('start').textContent = Y.t('start');
+    $('s-handline').textContent = Y.t('handline');
     $('s-credits').textContent = Y.t('credits');
     $('s-lang').textContent = Y.t('lang');
     $('version').textContent = 'V' + (Y.version || '');
@@ -188,7 +195,9 @@
 
   function startSelected() {
     var craft = CRAFTS[state.craft], track = TRACKS[state.track];
-    return init(state.controlType, state.quality, state.hud, state.godmode, state.difficulty, track.key, craft.id);
+    var controlItem = ITEMS.find(function (it) { return it.key === 'controlType'; });
+    var controlValue = controlItem.values ? controlItem.values[state.controlType] : state.controlType;
+    return init(controlValue, state.quality, state.hud, state.godmode, state.difficulty, track.key, craft.id);
   }
 
   /* ---------------- 界面动作 ---------------- */
@@ -206,6 +215,12 @@
     e.stopPropagation();
     $('step-1').style.display = 'none';
     $('credits').style.display = 'block';
+  });
+
+  /* 真正使用摄像头识别的独立手势游戏；旧 Leap 入口不再出现在操作轮盘。 */
+  $('s-handline').addEventListener('click', function (e) {
+    e.stopPropagation();
+    window.location.href = 'handline.html';
   });
 
   $('credits').addEventListener('click', function () {
